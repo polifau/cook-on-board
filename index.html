@@ -73,7 +73,7 @@ h1.big{font-size:2.1rem;line-height:1.1;margin:26px 0 4px;letter-spacing:-.02em;
 .notes li::before{content:"•";position:absolute;left:4px;color:var(--acc);font-weight:900}
 .blk p{margin:10px 0}
 .reset{border:0;background:none;color:var(--acc);font-weight:700;padding:8px 0;cursor:pointer}
-.pers{display:flex;align-items:center;gap:12px;margin:14px 0 4px;background:#14263a;border:1px solid #223a52;border-radius:16px;padding:8px 10px}.pers .pv{flex:1;text-align:center;font-size:1.05rem}.pers .pv b{font-size:1.4rem;font-weight:900;color:hsl(var(--h,205) 75% 72%)}.pers .pm{width:46px;height:46px;border-radius:50%;border:0;background:hsl(var(--h,205) 70% 68%);color:#0d1b2a;font-size:1.5rem;font-weight:800;cursor:pointer}.pnote{color:var(--mute);font-size:.88rem;margin:4px 2px 0}.pnote:empty{display:none}
+.pers{display:flex;align-items:center;gap:12px;margin:14px 0 4px;background:#14263a;border:1px solid #223a52;border-radius:16px;padding:8px 10px}.pers .pv{flex:1;text-align:center;font-size:1.05rem}.pers .pv b{font-size:1.4rem;font-weight:900;color:hsl(var(--h,205) 75% 72%)}.pers .pm{width:46px;height:46px;border-radius:50%;border:0;background:hsl(var(--h,205) 70% 68%);color:#0d1b2a;font-size:1.5rem;font-weight:800;cursor:pointer}.pnote{color:var(--mute);font-size:.88rem;margin:4px 2px 0}.pnote:empty{display:none}.sq{font-weight:700}
 </style>
 <style>:root{color-scheme:dark;--bg:#0d1b2a;--card:#14263a;--ink:#f1f5f9;--mute:#93a8bd;--line:#223a52;--acc:hsl(var(--h,205) 75% 70%);--acc-ink:#0d1b2a;--chip:hsl(var(--h,205) 40% 20%);--done:#5d7389;--shadow:none;--warn-bg:#3b2f10;--warn-bd:#f0b429;--brand:#6cb4f0}
 body{color:var(--ink)}
@@ -3159,7 +3159,11 @@ function recipeView(id){
    const base=md.base,lab=md.label;let n=base;const stp=base>=20?10:1;
    rc.querySelectorAll('.ing li').forEach(li=>{if(li.querySelector('b'))return;const tx=li.querySelector('.tx')||li;
      tx.innerHTML=tx.innerHTML.replace(/(?<!des |\w)(\d+(?:[.,]\d+)?(?:\s*[¼½¾])?|[¼½¾])(?:(\s*(?:à|-|–)\s*)(\d+(?:[.,]\d+)?))?(\s*(?:kg|g|ml|cl|L|c\.\s*à\s*[sc]\.|cuiller(?:ée|ère)s?\s+à\s+(?:soupe|café)))?(?![\w,])/,m=>'<b>'+m+'</b>')});
-   const bs=[...rc.querySelectorAll('.ing b')];bs.forEach(b=>b.dataset.o=b.textContent);
+   const QRE=/(?<![\w,.])((?:\d+(?:[.,]\d+)?(?:\s*[¼½¾])?|[¼½¾])(?:\s*(?:à|-|–)\s*\d+(?:[.,]\d+)?)?\s*(?:kg|g|mg|ml|cl|dl|L|l|litres?|c\.\s*à\.?\s*[sc]\.|c\.à\.[sc]\.?|cuiller(?:ée|ère)s?\s+à\s+(?:soupe|café)|pincées?|gousses?|œufs?|jaunes?|blancs?|filets?))(?![\wà-ÿ])/g;
+   rc.querySelectorAll('.blk ol li').forEach(li=>{const w=document.createTreeWalker(li,NodeFilter.SHOW_TEXT);const ns=[];while(w.nextNode())ns.push(w.currentNode);
+     ns.forEach(t=>{if(!QRE.test(t.nodeValue)){QRE.lastIndex=0;return}QRE.lastIndex=0;const s=document.createElement('span');
+       s.innerHTML=esc(t.nodeValue).replace(QRE,m=>`<span class="sq">${m}</span>`);t.replaceWith(...s.childNodes)})});
+   const bs=[...rc.querySelectorAll('.ing b'),...rc.querySelectorAll('.sq')];bs.forEach(b=>b.dataset.o=b.textContent);
    const box=document.createElement('div');box.className='pers';
    box.innerHTML=`<button class="pm" data-pm="-1" aria-label="Moins">−</button><div class="pv"><b id="pn">${base}</b> <span id="pl">${esc(lab)}</span></div><button class="pm" data-pm="1" aria-label="Plus">+</button>`;
    const nt=document.createElement('p');nt.className='pnote';
@@ -3172,13 +3176,13 @@ function recipeView(id){
      if(unit)return fr(Math.max(.25,Math.round(v*4)/4));
      return fr(Math.max(.5,Math.round(v*2)/2))}
    function one(s,f){const m=s.match(/^(≈\s*|environ\s+)?([\d.,]+(?:\s*[½¼¾⅓⅔])?|[½¼¾⅓⅔])(?:(\s*(?:[-–]|à)\s*)([\d.,]+))?(\s*)(.*)$/);if(!m)return s;
-     const u=(m[6]||'').trim().split(/\s+/)[0]||'';const unit=/^(kg|g|mg|ml|cl|l|L)$/.test(u)?u:(m[6]?'x':'');
+     const u=(m[6]||'').trim().split(/\s+/)[0]||'';const unit=/^(kg|g|mg|ml|cl|l|L)$/.test(u)?u:(/^(gousses?|œufs?|jaunes?|blancs?|filets?)$/.test(u)?'':(m[6]?'x':''));
      const a=num(m[2]);if(isNaN(a))return s;let out=(m[1]||'')+sc(a*f,unit==='x'?'x':unit);
      if(m[4]){const c=num(m[4]);if(!isNaN(c))out+=m[3]+sc(c*f,unit==='x'?'x':unit)}
      return out+m[5]+(m[6]||'')}
    function upd(){document.getElementById('pn').textContent=n;document.getElementById('pl').textContent=n>1?lab.replace(/^litre\b/,'litres'):lab.replace(/^litres\b/,'litre');const f=n/base;
      bs.forEach(b=>b.textContent=f===1?b.dataset.o:one(b.dataset.o,f).replace(/ k\s*g\b/,' kg'));
-     nt.textContent=f===1?'':`Quantités de la liste d'ingrédients ajustées pour ${n} (recette prévue pour ${base}). Les quantités écrites dans les étapes ne changent pas${/parts|ramequins/.test(lab)||md.cat==='Dessert'?' ; pour un gâteau, adapter aussi la taille du moule et surveiller la cuisson':''}.`}
+     nt.textContent=f===1?'':`Quantités de la liste d'ingrédients ajustées pour ${n} (recette prévue pour ${base}). Les quantités des étapes aussi (les temps et températures ne changent pas)${/parts|ramequins/.test(lab)||md.cat==='Dessert'?' ; pour un gâteau, adapter aussi la taille du moule et surveiller la cuisson':''}.`}
    box.addEventListener('click',e=>{const t=e.target.closest('[data-pm]');if(!t)return;n=Math.max(stp,Math.min(stp*60,n+ stp*(+t.dataset.pm)));upd()});
   })();
 
