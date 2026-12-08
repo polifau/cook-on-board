@@ -3155,11 +3155,13 @@ function recipeView(id){
   // first chips row (badge) merged visually: move into top chips
   const first=rc.querySelector('.chips');if(first){const top=app.querySelector('.chips');first.querySelectorAll('span').forEach(s=>top.appendChild(s.cloneNode(true)));first.remove()}
   document.getElementById('am').addEventListener('click',()=>{MENU.add(r.id)});
-  (function(){const md=MDATA[id];if(!md||md.label==='financiers'||md.label==='litre de concentré')return;
-   const base=md.base,lab=md.label;let n=base;
+  (function(){const md=MDATA[id];if(!md)return;
+   const base=md.base,lab=md.label;let n=base;const stp=base>=20?10:1;
+   rc.querySelectorAll('.ing li').forEach(li=>{if(li.querySelector('b'))return;const tx=li.querySelector('.tx')||li;
+     tx.innerHTML=tx.innerHTML.replace(/(?<!des |\w)(\d+(?:[.,]\d+)?(?:\s*[¼½¾])?|[¼½¾])(?:(\s*(?:à|-|–)\s*)(\d+(?:[.,]\d+)?))?(\s*(?:kg|g|ml|cl|L|c\.\s*à\s*[sc]\.|cuiller(?:ée|ère)s?\s+à\s+(?:soupe|café)))?(?![\w,])/,m=>'<b>'+m+'</b>')});
    const bs=[...rc.querySelectorAll('.ing b')];bs.forEach(b=>b.dataset.o=b.textContent);
    const box=document.createElement('div');box.className='pers';
-   box.innerHTML=`<button class="pm" data-pm="-1" aria-label="Moins">−</button><div class="pv"><b id="pn">${base}</b> ${esc(lab)}</div><button class="pm" data-pm="1" aria-label="Plus">+</button>`;
+   box.innerHTML=`<button class="pm" data-pm="-1" aria-label="Moins">−</button><div class="pv"><b id="pn">${base}</b> <span id="pl">${esc(lab)}</span></div><button class="pm" data-pm="1" aria-label="Plus">+</button>`;
    const nt=document.createElement('p');nt.className='pnote';
    rc.parentNode.insertBefore(box,rc);rc.parentNode.insertBefore(nt,rc);
    const FR={'½':.5,'¼':.25,'¾':.75,'⅓':1/3,'⅔':2/3};
@@ -3169,15 +3171,15 @@ function recipeView(id){
      if(/^(ml|cl|l|L)$/.test(unit))return v>=10?String(Math.round(v)):String(Math.round(v*10)/10).replace('.',',');
      if(unit)return fr(Math.max(.25,Math.round(v*4)/4));
      return fr(Math.max(.5,Math.round(v*2)/2))}
-   function one(s,f){const m=s.match(/^(≈\s*|environ\s+)?([\d.,]+(?:\s*[½¼¾⅓⅔])?|[½¼¾⅓⅔])(?:\s*([-–])\s*([\d.,]+))?(\s*)(.*)$/);if(!m)return s;
+   function one(s,f){const m=s.match(/^(≈\s*|environ\s+)?([\d.,]+(?:\s*[½¼¾⅓⅔])?|[½¼¾⅓⅔])(?:(\s*(?:[-–]|à)\s*)([\d.,]+))?(\s*)(.*)$/);if(!m)return s;
      const u=(m[6]||'').trim().split(/\s+/)[0]||'';const unit=/^(kg|g|mg|ml|cl|l|L)$/.test(u)?u:(m[6]?'x':'');
      const a=num(m[2]);if(isNaN(a))return s;let out=(m[1]||'')+sc(a*f,unit==='x'?'x':unit);
      if(m[4]){const c=num(m[4]);if(!isNaN(c))out+=m[3]+sc(c*f,unit==='x'?'x':unit)}
      return out+m[5]+(m[6]||'')}
-   function upd(){document.getElementById('pn').textContent=n;const f=n/base;
+   function upd(){document.getElementById('pn').textContent=n;document.getElementById('pl').textContent=n>1?lab.replace(/^litre\b/,'litres'):lab.replace(/^litres\b/,'litre');const f=n/base;
      bs.forEach(b=>b.textContent=f===1?b.dataset.o:one(b.dataset.o,f).replace(/ k\s*g\b/,' kg'));
      nt.textContent=f===1?'':`Quantités de la liste d'ingrédients ajustées pour ${n} (recette prévue pour ${base}). Les quantités écrites dans les étapes ne changent pas${/parts|ramequins/.test(lab)||md.cat==='Dessert'?' ; pour un gâteau, adapter aussi la taille du moule et surveiller la cuisson':''}.`}
-   box.addEventListener('click',e=>{const t=e.target.closest('[data-pm]');if(!t)return;n=Math.max(1,Math.min(60,n+ +t.dataset.pm));upd()});
+   box.addEventListener('click',e=>{const t=e.target.closest('[data-pm]');if(!t)return;n=Math.max(stp,Math.min(stp*60,n+ stp*(+t.dataset.pm)));upd()});
   })();
 
   const wk=document.getElementById('wk');
